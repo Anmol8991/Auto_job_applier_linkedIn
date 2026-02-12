@@ -113,6 +113,9 @@ def validate_search() -> None | ValueError | TypeError:
     check_string(search_location, "search_location")
     check_int(switch_number, "switch_number", 1)
     check_boolean(randomize_search_order, "randomize_search_order")
+    check_boolean(use_direct_search_url, "use_direct_search_url")
+    check_int(date_posted_seconds, "date_posted_seconds", 0)
+    check_int(search_geo_id, "search_geo_id", 0)
 
     check_string(sort_by, "sort_by", ["", "Most recent", "Most relevant"])
     check_string(date_posted, "date_posted", ["", "Any time", "Past month", "Past week", "Past 24 hours"])

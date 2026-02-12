@@ -200,6 +200,9 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
                 f'.//button[contains(@aria-label, "{button_text}")]',
                 f'.//button[contains(text(), "{button_text}")]'
             ]
+            # Lever/Articulate forms may use data attributes for Next
+            if "Next" in button_text:
+                button_xpaths.insert(0, './/button[@data-easy-apply-next-button]')
             
             for xpath in button_xpaths:
                 try:
@@ -228,7 +231,7 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
             # Strategy 1: Scroll modal content to bottom with large offset
             lambda: driver.execute_script("""
                 var modal = arguments[0];
-                var scrollableElements = modal.querySelectorAll('.jobs-easy-apply-content, .artdeco-modal__content, [style*="overflow"]');
+                var scrollableElements = modal.querySelectorAll('.jobs-easy-apply-modal__content, .jobs-easy-apply-content, .artdeco-modal__content, [style*="overflow"]');
                 for (var i = 0; i < scrollableElements.length; i++) {
                     scrollableElements[i].scrollTop = scrollableElements[i].scrollHeight + 2000;
                 }
@@ -287,7 +290,8 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
                         f'.//button[contains(@aria-label, "{button_text}")]',
                         f'.//button[contains(text(), "{button_text}")]'
                     ]
-                    
+                    if "Next" in button_text:
+                        button_xpaths.insert(0, './/button[@data-easy-apply-next-button]')
                     for xpath in button_xpaths:
                         try:
                             button = modal.find_element(By.XPATH, xpath)
@@ -307,7 +311,8 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
         # More aggressive scrolling for non-Submit buttons too
         try:
             # Scroll the modal content down to reveal hidden buttons - more aggressively
-            modal_content = modal.find_element(By.XPATH, './/div[contains(@class, "jobs-easy-apply-content")]')
+            # jobs-easy-apply-modal__content is used by LinkedIn; jobs-easy-apply-content is legacy
+            modal_content = modal.find_element(By.XPATH, './/div[contains(@class, "jobs-easy-apply")]')
             
             # Try scrolling the modal content area with large amounts
             driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight + 1000", modal_content)
@@ -322,7 +327,7 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
                 # Fallback: use JavaScript to scroll to bottom of modal aggressively
                 driver.execute_script("""
                     var modal = arguments[0];
-                    var scrollableElements = modal.querySelectorAll('div[style*="overflow"], .artdeco-modal__content, .jobs-easy-apply-content');
+                    var scrollableElements = modal.querySelectorAll('div[style*="overflow"], .artdeco-modal__content, .jobs-easy-apply-modal__content, .jobs-easy-apply-content');
                     for (var i = 0; i < scrollableElements.length; i++) {
                         scrollableElements[i].scrollTop = scrollableElements[i].scrollHeight + 1000;
                     }
@@ -340,7 +345,8 @@ def find_and_click_easy_apply_button(modal: WebElement, driver: WebDriver, butto
                     f'.//button[contains(@aria-label, "{button_text}")]',
                     f'.//button[contains(text(), "{button_text}")]'
                 ]
-                
+                if "Next" in button_text:
+                    button_xpaths.insert(0, './/button[@data-easy-apply-next-button]')
                 for xpath in button_xpaths:
                     try:
                         button = modal.find_element(By.XPATH, xpath)
@@ -459,7 +465,7 @@ def find_submit_button_aggressively(modal: WebElement, driver: WebDriver) -> boo
         lambda: driver.execute_script("""
             var modal = arguments[0];
             modal.scrollTop = modal.scrollHeight + 3000;
-            var content = modal.querySelector('.jobs-easy-apply-content, .artdeco-modal__content');
+            var content = modal.querySelector('.jobs-easy-apply-modal__content, .jobs-easy-apply-content, .artdeco-modal__content');
             if (content) content.scrollTop = content.scrollHeight + 3000;
         """, modal),
         
@@ -478,7 +484,7 @@ def find_submit_button_aggressively(modal: WebElement, driver: WebDriver) -> boo
         # Technique 3: Scroll all scrollable elements aggressively
         lambda: driver.execute_script("""
             var modal = arguments[0];
-            var scrollables = modal.querySelectorAll('[style*="overflow"], .jobs-easy-apply-content, .artdeco-modal__content, .artdeco-modal__body');
+            var scrollables = modal.querySelectorAll('[style*="overflow"], .jobs-easy-apply-modal__content, .jobs-easy-apply-content, .artdeco-modal__content, .artdeco-modal__body');
             for (var i = 0; i < scrollables.length; i++) {
                 scrollables[i].scrollTop = scrollables[i].scrollHeight + 2000;
             }
@@ -500,7 +506,7 @@ def find_submit_button_aggressively(modal: WebElement, driver: WebDriver) -> boo
             modal.scrollTop = 999999;
             setTimeout(function() { 
                 modal.scrollTop = 999999; 
-                var content = modal.querySelector('.jobs-easy-apply-content, .artdeco-modal__content');
+                var content = modal.querySelector('.jobs-easy-apply-modal__content, .jobs-easy-apply-content, .artdeco-modal__content');
                 if (content) content.scrollTop = 999999;
             }, 200);
         """, modal),

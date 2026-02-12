@@ -241,12 +241,12 @@ def ai_answer_question(
 
     print_lg("-- ANSWERING QUESTION using AI")
     try:
-        prompt = ai_answer_prompt.format(user_information_all or "N/A", question)
-         # Append optional details if provided
+        job_context = "N/A"
         if job_description and job_description != "Unknown":
-            prompt += f"\nJob Description:\n{job_description}"
+            job_context = job_description
         if about_company and about_company != "Unknown":
-            prompt += f"\nAbout the Company:\n{about_company}"
+            job_context = f"{job_context}\n\nAbout Company:\n{about_company}" if job_context != "N/A" else f"About Company:\n{about_company}"
+        prompt = ai_answer_prompt.format(user_information_all or "N/A", job_context, question)
 
         messages = [{"role": "user", "content": prompt}]
         print_lg("Prompt we are passing to AI: ", prompt)

@@ -28,6 +28,20 @@ switch_number = 30                 # Only numbers greater than 0... Don't put in
 # Do you want to randomize the search order for search_terms?
 randomize_search_order = False     # True of False, Note: True or False are case-sensitive
 
+# >>>>>>>>>>> Direct search URL (skip waiting for filters) <<<<<<<<<<<
+# If True, the bot builds a LinkedIn jobs URL with your filters and goes there directly after login.
+# No need to wait for "All filters" to apply sort, date posted, job type, or location (when geo_id is set).
+use_direct_search_url = True       # True or False
+
+# Time filter in seconds for the URL (f_TPR). Only used when use_direct_search_url is True.
+# Examples: 21600 = 6 hours, 86400 = 24 hours, 604800 = past week, 2592000 = past month.
+# If 0, the value is derived from date_posted below (Past 24 hours -> 86400, etc.).
+date_posted_seconds = 43200       # 24 hours. Use 21600 for 6 hours, 3600 for 1 hour, etc.
+
+# LinkedIn geoId for location in the URL. Only used when use_direct_search_url is True.
+# Common: 103644278 = United States. If 0 or None, location is set via the search box instead.
+search_geo_id = 103644278          # 103644278 = United States. Set 0 to use search_location box only.
+
 
 # >>>>>>>>>>> Job Search Filters <<<<<<<<<<<
 ''' 
@@ -52,8 +66,8 @@ salary = ""                        # "$40,000+", "$60,000+", "$80,000+", "$100,0
 
 easy_apply_only = True             # True or False, Note: True or False are case-sensitive
 
-experience_level = []              # (multiple select) "Internship", "Entry level", "Associate", "Mid-Senior level", "Director", "Executive"
-job_type = []                      # (multiple select) "Full-time", "Part-time", "Contract", "Temporary", "Volunteer", "Internship", "Other"
+experience_level = []              # (multiple select) "Internship", "Entry level", "Associate", "Mid-Senior level", "Director","Executive"
+job_type = ["Full-time"]                      # (multiple select) "Full-time", "Part-time", "Contract", "Temporary", "Volunteer", "Internship", "Other"
 on_site = []                       # (multiple select) "On-site", "Remote", "Hybrid"
 
 companies = []                     # (dynamic multiple select) make sure the name you type in list exactly matches with the company name you're looking for, including capitals. 
@@ -73,7 +87,7 @@ fair_chance_employer = False       # True or False, Note: True or False are case
 ## >>>>>>>>>>> RELATED SETTING <<<<<<<<<<<
 
 # Pause after applying filters to let you modify the search results and filters?
-pause_after_filters = True         # True or False, Note: True or False are case-sensitive
+pause_after_filters = False         # True or False, Note: True or False are case-sensitive
 
 ##
 
@@ -89,7 +103,7 @@ about_company_bad_words = ["Moveworks, Rippling, Handshake"]       # (dynamic mu
 about_company_good_words = []      # (dynamic multiple search) or leave empty as []. Ex: ["Robert Half", "Dice"]
 
 # Avoid applying to these companies if they have these bad words in their 'Job Description' section...  (In development)
-bad_words = ["US Citizen","USA Citizen","No C2C", "No Corp2Corp", ".NET", "Embedded Programming", "PHP", "Ruby", "CNC", "ONLY GC", "C++", "C#"]                     # (dynamic multiple search) or leave empty as []. Case Insensitive. Ex: ["word_1", "phrase 1", "word word", "polygraph", "US Citizenship", "Security Clearance"]
+bad_words = ["US Citizen","USA Citizen","No C2C", "No Corp2Corp", ".NET", "Embedded Programming", "PHP", "CNC", "ONLY GC"]                     # (dynamic multiple search) or leave empty as []. Case Insensitive. Ex: ["word_1", "phrase 1", "word word", "polygraph", "US Citizenship", "Security Clearance"]
 
 # Do you have an active Security Clearance? (True for Yes and False for No)
 security_clearance = False         # True or False, Note: True or False are case-sensitive

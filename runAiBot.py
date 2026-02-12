@@ -21,6 +21,7 @@ import pyautogui
 
 from random import choice, shuffle, randint
 from datetime import datetime
+from urllib.parse import quote, urlencode
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -169,6 +170,49 @@ def get_applied_job_ids() -> set:
 
 
 
+# Job type to LinkedIn f_JT URL parameter: F=Full-time, P=Part-time, C=Contract, T=Temporary, V=Volunteer, I=Internship, O=Other
+JOB_TYPE_TO_F_JT = {
+    "Full-time": "F",
+    "Part-time": "P",
+    "Contract": "C",
+    "Temporary": "T",
+    "Volunteer": "V",
+    "Internship": "I",
+    "Other": "O",
+}
+
+
+def _date_posted_to_seconds() -> int | None:
+    """Return f_TPR seconds from config. Uses date_posted_seconds if set, else maps from date_posted."""
+    if date_posted_seconds and date_posted_seconds > 0:
+        return int(date_posted_seconds)
+    mapping = {"Past 24 hours": 86400, "Past week": 604800, "Past month": 2592000}
+    return mapping.get(date_posted, None)
+
+
+def build_linkedin_job_search_url(search_term: str) -> str:
+    '''
+    Build LinkedIn job search URL with filters (keywords, geoId, f_TPR, f_JT, sortBy).
+    Omits currentJobId. Used when use_direct_search_url is True to skip waiting for filter UI.
+    '''
+    params = {"keywords": search_term.strip(), "origin": "JOB_SEARCH_PAGE_JOB_FILTER", "refresh": "true"}
+    if search_geo_id:
+        params["geoId"] = str(int(search_geo_id))
+    tpr = _date_posted_to_seconds()
+    if tpr:
+        params["f_TPR"] = f"r{tpr}"
+    if job_type:
+        jt_codes = [JOB_TYPE_TO_F_JT.get(j, "F") for j in job_type if j in JOB_TYPE_TO_F_JT]
+        if jt_codes:
+            params["f_JT"] = ",".join(dict.fromkeys(jt_codes))
+    if sort_by and sort_by.strip() == "Most recent":
+        params["sortBy"] = "R"
+    if easy_apply_only:
+        params["f_AL"] = "true"
+    base = "https://www.linkedin.com/jobs/search/?"
+    return base + urlencode(params, quote_via=quote)
+
+
 def set_search_location() -> None:
     '''
     Function to set search location
@@ -191,11 +235,14 @@ def set_search_location() -> None:
             print_lg("Failed to update search location, continuing with default location!", e)
 
 
-def apply_filters() -> None:
+def apply_filters(skip_url_params: bool = False) -> None:
     '''
-    Function to apply job search filters
+    Function to apply job search filters.
+    When skip_url_params is True (direct URL was used), skips setting location (if search_geo_id),
+    sort_by, date_posted, and job_type in the UI since they are already in the URL.
     '''
-    set_search_location()
+    if not skip_url_params or not search_geo_id:
+        set_search_location()
 
     try:
         recommended_wait = 1 if click_gap < 1 else 0
@@ -210,17 +257,19 @@ def apply_filters() -> None:
         except TimeoutException:
             print_lg("Filter panel did not open in time, continuing...")
 
-        wait_span_click(driver, sort_by)
-        wait_span_click(driver, date_posted)
+        if not skip_url_params:
+            wait_span_click(driver, sort_by)
+            wait_span_click(driver, date_posted)
         buffer(recommended_wait)
 
-        multi_sel_noWait(driver, experience_level) 
+        multi_sel_noWait(driver, experience_level)
         multi_sel_noWait(driver, companies, actions)
         if experience_level or companies: buffer(recommended_wait)
 
-        multi_sel_noWait(driver, job_type)
+        if not skip_url_params:
+            multi_sel_noWait(driver, job_type)
         multi_sel_noWait(driver, on_site)
-        if job_type or on_site: buffer(recommended_wait)
+        if (job_type and not skip_url_params) or on_site: buffer(recommended_wait)
 
         if easy_apply_only: boolean_button_click(driver, actions, "Easy Apply")
         
@@ -447,12 +496,15 @@ def answer_common_questions(label: str, answer: str) -> str:
 
 # Function to answer the questions for Easy Apply
 def answer_questions(modal: WebElement, questions_list: set, work_location: str, job_description: str | None = None ) -> set:
-    # Get all questions from the page (include single-line text so Phone etc. are found)
+    # Get all questions from the page (include single-line, multiline, and Lever/Articulate forms)
     all_questions = modal.find_elements(By.XPATH, ".//div[@data-test-form-element]")
     all_single_line_questions = modal.find_elements(By.XPATH, ".//div[@data-test-single-line-text-form-component]")
-    all_questions = all_questions + all_single_line_questions
+    all_multiline_questions = modal.find_elements(By.XPATH, ".//div[@data-test-multiline-text-form-component]")
+    # Merge (Lever/Articulate may use data-test-multiline-text-form-component without data-test-form-element)
+    all_questions = all_questions + all_single_line_questions + all_multiline_questions
 
     for Question in all_questions:
+        do_actions = False  # Must be set each iteration; textarea block uses it
         # Check if it's a select Question
         select = try_xp(Question, ".//select", False)
         if select:
@@ -600,7 +652,9 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
             label = label_org.lower()
 
             prev_answer = text.get_attribute("value")
-            if not prev_answer or overwrite_previous_answers:
+            # Always overwrite location questions to fix garbage pre-fill (e.g. "tte")
+            is_location_question = 'city' in label or 'location' in label or 'address' in label
+            if not prev_answer or overwrite_previous_answers or is_location_question:
                 if 'experience' in label or 'years' in label: answer = years_of_experience
                 elif 'phone' in label or 'mobile' in label: answer = phone_number
                 elif 'street' in label: answer = street
@@ -621,6 +675,8 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
                     elif 'week' in label:
                         answer = notice_period_weeks
                     else: answer = notice_period
+                elif ('join' in label and 'day' in label) or ('soon' in label and 'join' in label):
+                    answer = str(notice_period)  # "How soon are you able to join (in days)?"
                 elif 'salary' in label or 'compensation' in label or 'ctc' in label or 'pay' in label: 
                     if 'current' in label or 'present' in label:
                         if 'month' in label:
@@ -740,7 +796,6 @@ def answer_questions(modal: WebElement, questions_list: set, work_location: str,
                     pass
             questions_list.add((f'{label} ([X] {answer})', checked, "checkbox", prev_answer))
             continue
-
 
     # Select todays date
     try_xp(driver, "//button[contains(@aria-label, 'This is today')]")
@@ -875,11 +930,16 @@ def apply_to_jobs(search_terms: list[str]) -> None:
 
     if randomize_search_order:  shuffle(search_terms)
     for searchTerm in search_terms:
-        driver.get(f"https://www.linkedin.com/jobs/search/?keywords={searchTerm}")
+        if use_direct_search_url:
+            url = build_linkedin_job_search_url(searchTerm)
+            print_lg(f"Using direct search URL: {url}")
+            driver.get(url)
+        else:
+            driver.get(f"https://www.linkedin.com/jobs/search/?keywords={searchTerm}")
         print_lg("\n________________________________________________________________________________________________________________________\n")
         print_lg(f'\n>>>> Now searching for "{searchTerm}" <<<<\n\n')
 
-        apply_filters()
+        apply_filters(skip_url_params=use_direct_search_url)
 
         current_count = 0
         try:

@@ -193,28 +193,22 @@ def deepseek_answer_question(
     try:
         print_lg(f"Answering question using DeepSeek AI: {question}")
         
-        # Prepare user information
         user_info = user_information_all or ""
+        job_context = "N/A"
+        if job_description and job_description != "Unknown":
+            job_context = job_description
+        if about_company and about_company != "Unknown":
+            job_context = f"{job_context}\n\nAbout Company:\n{about_company}" if job_context != "N/A" else f"About Company:\n{about_company}"
         
-        # Prepare prompt based on question type
-        prompt = ai_answer_prompt.format(user_info, question)
+        prompt = ai_answer_prompt.format(user_info, job_context, question)
         
-        # Add options to the prompt if available
         if options and (question_type in ['single_select', 'multiple_select']):
             options_str = "OPTIONS:\n" + "\n".join([f"- {option}" for option in options])
             prompt += f"\n\n{options_str}"
-            
             if question_type == 'single_select':
-                prompt += "\n\nPlease select exactly ONE option from the list above."
+                prompt += "\n\nSelect exactly ONE option."
             else:
-                prompt += "\n\nYou may select MULTIPLE options from the list above if appropriate."
-        
-        # Add job details for context if available
-        if job_description:
-            prompt += f"\n\nJOB DESCRIPTION:\n{job_description}"
-        
-        if about_company:
-            prompt += f"\n\nABOUT COMPANY:\n{about_company}"
+                prompt += "\n\nSelect MULTIPLE if appropriate."
         
         messages = [{"role": "user", "content": prompt}]
         

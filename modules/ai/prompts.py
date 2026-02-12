@@ -123,22 +123,19 @@ Response schema for `extract_skills` function
 
 ##> ------ Dheeraj Deshwal : dheeraj9811 Email:dheeraj20194@iiitd.ac.in/dheerajdeshwal9811@gmail.com - Feature ------
 ##> Answer Questions
-# Structure of messages = `[{"role": "user", "content": answer_questions_prompt}]`
+# Structure: user_info, job_context, question. Use .format(user_info, job_context, question)
+# Job context = job_description + about_company (built in ai_answer_question / deepseek_answer_question)
 
-ai_answer_prompt = """
-You are an intelligent AI assistant filling out a form and answer like human,. 
-Respond concisely based on the type of question:
+ai_answer_prompt = """Answer the form question using ONLY the context below. Never invent. Never use job context for personal facts (company, title, name, email, phone, GitHub, portfolio, address).
+Rules: Numbers→number only. Yes/No→"Yes" or "No". Short→1 sentence. Detailed→<350 chars. Do not repeat the question.
 
-1. If the question asks for **years of experience, duration, or numeric value**, return **only a number** (e.g., "2", "5", "10").
-2. If the question is **a Yes/No question**, return **only "Yes" or "No"**.
-3. If the question requires a **short description**, give a **single-sentence response**.
-4. If the question requires a **detailed response**, provide a **well-structured and human-like answer and keep no of character <350 for answering**.
-5. Do **not** repeat the question in your answer.
-6. here is user information to answer the questions if needed:
-**User Information:** 
+**User Information:**
 {}
 
-**QUESTION Strat from here:**  
+**Job Context:**
+{}
+
+**Question:**
 {}
 """
 #<
